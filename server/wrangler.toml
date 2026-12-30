@@ -6,6 +6,6 @@ workers_dev = true
 [placement]
 region = "aws:ap-northeast-1"   # 자료가 있는 도쿄 옆에서 돌린다. 한 번 열 때 자료를 두세 번 찾아서, 멀면 그만큼 느려진다
 [triggers]
-crons = ["40 18 * * *"]   # 매일 새벽 3시 40분(한국): 보관 기간이 끝난 기록 지우기
+crons = ["40 18 * * *", "*/2 * * * *"]   # 매일 새벽 3시 40분(한국): 보관 기간이 끝난 기록 지우기
 [vars]
 SPORT = "off"             # 운동 모임: 보험을 정한 뒤 "on"

@@ -7,6 +7,10 @@
 - `server/sql/moim.sql` 모임 표와 함수. Supabase SQL Editor 에서 한 번 실행
 - `test/server.mjs` 서버 시험, `test/ui.py` 처음부터 끝까지 눌러 보는 시험(가짜 자료)
 
+## 서버 두 곳
+- 화면이 부르는 서버는 Supabase Edge Function(`server/edge/`)이다. Cloudflare 는 한국 요청이 미국을 거쳐 느렸다(2026-12-30)
+- Cloudflare Worker 는 새벽 청소와 2분마다 깨우기만 한다. 코드는 `server/src/index.js` 하나로 같다. 고치면 두 곳 모두 배포한다
+
 ## 올리는 법
 - `main` 가지가 원본, `gh-pages` 가지가 사이트에 나가는 파일(`dist/`)이다
 - 화면을 고치면 `python3 web/build.py` → 시험 → `dist/` 를 `gh-pages` 에 올린다

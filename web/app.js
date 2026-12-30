@@ -1,5 +1,5 @@
 const C = { ink: '#111114', ac: '#CF3520', sep: 'rgba(60,60,67,.16)', cv: 'cubic-bezier(.32,.72,0,1)' }, W = ['일', '월', '화', '수', '목', '금', '토'];
-const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + '/api' : 'https://moim-api.aroundtool.workers.dev';
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + '/api' : 'https://wkhwhrozpijzpbrizuib.supabase.co/functions/v1/moim-api', AT = LOCAL => LOCAL ? '' : 'forceFunctionRegion=ap-northeast-1', PIN = AT(API.startsWith(location.origin)); /* 자료가 있는 도쿄에서 돌린다 */
 const KINDS = ['여행', '커피', '독서', '운동', '문화'], TONE = { 여행: '#F6DDA0', 커피: '#E8CDB5', 독서: '#BFDDF5', 운동: '#C6E6CF', 문화: '#E3D3F2' }, PAL = ['#F6DDA0', '#BFDDF5', '#C6E6CF', '#E3D3F2', '#F5CFC4'];
 const KEY = 'moim_auth', SEEN = 'moim_seen', NEXT = 'moim_next';
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); v === null ? (localStorage.removeItem(k), k === 'moim_auth' && ['moim_list', 'moim_me'].forEach(x => localStorage.removeItem(x))) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
@@ -17,11 +17,11 @@ const why = r => ERR[r && r.error] || ERR.server;
 let fresh = null;
 function token() {
   const a = ls(KEY); if (!a) return Promise.resolve(null); if (a.expires_at - Date.now() / 1e3 > 90) return Promise.resolve(a.access_token); if (!a.refresh_token) { ls(KEY, null); return Promise.resolve(null); }
-  return fresh = fresh || fetch(API + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) }).then(r => (r.status === 401 ? { gone: 1 } : r.json())).catch(() => null).then(j => { fresh = null; if (j && j.gone) ls(KEY, null); if (!j || !j.access_token) return null; ls(KEY, j); return j.access_token; });
+  return fresh = fresh || fetch(API + '/auth/refresh?' + PIN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) }).then(r => (r.status === 401 ? { gone: 1 } : r.json())).catch(() => null).then(j => { fresh = null; if (j && j.gone) ls(KEY, null); if (!j || !j.access_token) return null; ls(KEY, j); return j.access_token; });
 }
 async function api(path, body) {
   const t = await token(), o = { method: body ? 'POST' : 'GET', headers: {} }; if (t) o.headers.Authorization = 'Bearer ' + t; if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
-  try { const r = await fetch(API + path, o); return await r.json(); } catch (e) { return { error: 'net' }; }
+  try { const r = await fetch(API + path + '?' + PIN, o); return await r.json(); } catch (e) { return { error: 'net' }; }
 }
 function login(p) { const s = S.stack.includes('detail') && S.cur ? S.cur.id : ''; ses(NEXT, s || '-'); location.href = API + '/auth/' + p + '?to=' + encodeURIComponent(location.origin + '/'); }
 
