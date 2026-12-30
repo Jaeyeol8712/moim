@@ -9,7 +9,7 @@
 
 ## 서버 두 곳
 - 화면이 부르는 서버는 Supabase Edge Function(`server/edge/`)이다. Cloudflare 는 한국 요청이 미국을 거쳐 느렸다(2026-12-30)
-- Cloudflare Worker 는 새벽 청소와 2분마다 깨우기만 한다. 코드는 `server/src/index.js` 하나로 같다. 고치면 두 곳 모두 배포한다
+- Supabase 쪽은 쉬다 깰 때 1초쯤 걸려서, 읽기는 화면이 두 곳에 함께 물어 먼저 온 답을 쓴다. 쓰기와 대화는 Supabase 만 쓴다. 새벽 청소는 Cloudflare 가 한다. 코드는 `server/src/index.js` 하나로 같다. 고치면 두 곳 모두 배포한다
 
 ## 올리는 법
 - `main` 가지가 원본, `gh-pages` 가지가 사이트에 나가는 파일(`dist/`)이다

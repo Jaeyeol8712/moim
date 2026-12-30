@@ -17,7 +17,7 @@ html=f'''<!DOCTYPE html>
 <meta name="description" content="동네 사람들과 여행, 커피, 책 이야기를 가볍게 나누는 술 없는 모임이에요."><link rel="canonical" href="https://moim.aroundtool.com/">
 <meta name="theme-color" content="#F2F2F7"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="모임"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:title" content="모임"><meta property="og:description" content="동네 사람들과 가볍게 이야기하는 술 없는 모임이에요."><meta property="og:url" content="https://moim.aroundtool.com/"><meta property="og:type" content="website">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="preconnect" href="https://wkhwhrozpijzpbrizuib.supabase.co" crossorigin>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="preconnect" href="https://moim-api.aroundtool.workers.dev" crossorigin><link rel="preconnect" href="https://wkhwhrozpijzpbrizuib.supabase.co" crossorigin>
 <style>{css}</style></head><body><div id="root"></div><noscript>모임을 보려면 자바스크립트를 켜 주세요.</noscript><template id="tpl">{R('template.html')}</template>
 <script>{R('runtime.js')}
 {R('app.js')}</script></body></html>'''

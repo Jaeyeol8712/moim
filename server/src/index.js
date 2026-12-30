@@ -120,8 +120,5 @@ async function handle(req, env) {
 }
 export default {
   async fetch(req, env) { try { return await handle(req, env); } catch (e) { console.log(String(e && e.message)); return json(req, { error: 'server' }, 502); } },
-  async scheduled(ev, env) {
-    if (ev.cron === '40 18 * * *') return call(env, 'moim_clean', {});
-    await fetch(base(env) + '/functions/v1/moim-api/meets?forceFunctionRegion=ap-northeast-1').then(r => r.text()); // Supabase 쪽 서버가 잠들지 않게 깨워 둔다
-  }
+  async scheduled(ev, env) { await call(env, 'moim_clean', {}); }
 };
