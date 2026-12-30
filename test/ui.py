@@ -28,7 +28,7 @@ with sync_playwright() as p:
     def tap(s): g.locator(s).locator('visible=true').first.click();W(450)
     def last(s): g.locator(s).locator('visible=true').last.click();W(450)
     def come(n): g.evaluate("([n])=>{location.hash='access_token='+'x'.repeat(20)+n+'&refresh_token=r&expires_at='+(Date.now()/1e3+9e3)}",[n]);g.reload();W(900)
-    g.goto(B);W();S('top');T('홈: 곧 만나는·인기·추천',V('text=곧 만나는 모임') and V('text=3명 참석') and V('text=K링크 여행 일정'));tap('nav >> button:text-is("모임")');S('home');T('목록',V('text=경주 다녀온 이야기') and V('text=원두 세 가지 맛보기'));T('한국 시간으로 보임',V('text=오후 2시부터 4시'))
+    g.goto(B);W();S('top');T('홈: 곧 만나는·인기·추천',V('text=곧 만나는 모임') and V('text=인기 모임') and V('text=K링크 여행 일정'));tap('nav >> button:text-is("모임")');S('home');T('목록',V('text=경주 다녀온 이야기') and V('text=원두 세 가지 맛보기'));T('한국 시간으로 보임',V('text=오후 2시부터 4시'))
     tap('button:text-is("커피")');T('주제 고르기',not V('text=경주 다녀온 이야기'));tap('button:text-is("전체")');tap('text=모든 동네');T('동네 고르기',V('button:text-is("합정동")'));S('town');tap('button:text-is("합정동")');T('동네만 보임',V('text=원두 세 가지 맛보기') and not V('text=경주 다녀온 이야기'));tap('button:text-is("합정동")');last('button:text-is("모든 동네")');tap('text=자세히 보기');S('detail');T('주소 숨김',V('text=참석하면 보여요'))
     g.go_back();W();T('뒤로 가기로 창 닫힘',not V('text=참석하기'));tap('text=자세히 보기');last('text=참석하기');T('가입 창',V('text=카카오로 가입하기'))
     g.evaluate("sessionStorage.setItem('moim_next',S.cur.id)");come('new1');T('돌아오면 동의부터',V('text=가입 전에 확인해 주세요'));tap('text=동의하고 계속하기');T('동의 막힘',st()=='모두 확인해 주세요')
