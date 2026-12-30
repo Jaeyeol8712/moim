@@ -44,6 +44,8 @@ with sync_playwright() as p:
     tap('text=모임 탈퇴');S('ask');tap('text=계속 이용할게요');T('탈퇴 그만두기',V('text=바다여행'))
     h=g;g=ctx();g.goto(B);come('boss');tap('nav >> text=모임');T('운영자 + 버튼',V('[aria-label="모임 열기"]'));tap('[aria-label="모임 열기"]');g.fill('#hn','와인 한잔');g.fill('#hd',day(6));g.fill('#ha','연희동');g.fill('#hp','어느 카페');last('button:text-is("모임 열기")');T('술 막힘','술이' in st());g.fill('#hn','전주, 한옥마을 다음엔 어디');S('host');last('button:text-is("모임 열기")');W(900);T('모임 열림',V('text=전주, 한옥마을 다음엔 어디'))
     tap('nav >> text=내 모임');tap('text=신청과 신고 확인');T('신고 보임',V('text=술을 권해요'));S('admin');tap('button:text-is("바다여행")');T('제재 고르기',V('text=영구 정지'));tap('text=영구 정지');W();T('정지','정지했어요' in st());tap('text=확인 끝내기');T('신고 끝',V('text=확인할 신고가 없어요'));g.go_back();W();tap('text=전주, 한옥마을');S('manage');T('관리',V('text=참석 신청 받기'));tap('[role=switch]');T('모집 멈춤','마쳤어요' in st())
+    D=meet(title='혼자 온 모임');print(D) if not isinstance(D,(str,dict)) else 0
+    sql("update moim_meets set starts=now()-interval '5 hours' where title='혼자 온 모임'");g=ctx();g.goto(B);W(900);tap('nav >> button:text-is("모임")');T('혼자 온 모임: 남에게 안 보임',g.get_by_text('혼자 온 모임').count()==0);come('boss');tap('nav >> button:text-is("모임")');W(500);T('혼자 온 모임: 연 사람에게 보임',V('text=나에게만 보여요'));g.locator('text=나에게만 보여요').locator('visible=true').first.scroll_into_view_if_needed();S('solo')
     g=h;g.reload();W(900);tap('nav >> text=내 모임');T('정지 안내',V('text=이유: 신고: 술을 권해요'));S('blocked')
     for w,hh in((360,640),(320,568),(1280,900)):
         g=ctx(w,hh);g.goto(B);W(900);T(f'가로 넘침 {w}',g.evaluate("document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('#app section')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
