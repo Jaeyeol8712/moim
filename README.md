@@ -7,10 +7,8 @@
 - `server/sql/moim.sql` 모임 표와 함수. Supabase SQL Editor 에서 한 번 실행
 - `test/server.mjs` 서버 시험, `test/ui.py` 처음부터 끝까지 눌러 보는 시험(가짜 자료)
 
-## 여는 순서
-1. Supabase SQL Editor 에서 `server/sql/moim.sql` 실행
-2. Supabase 로그인 허용 주소에 `https://moim.aroundtool.com/**` 추가
-3. `server/` 배포 (비밀값: SUPABASE_URL, SUPABASE_SECRET_KEY, MOIM_SALT. MOIM_SALT 는 한 번 정하면 바꾸지 않는다)
-4. GitHub `moim` 저장소에 `dist/` 올리고 Pages 켜기, DNS CNAME `moim` → `jaeyeol8712.github.io`
-5. 어라운드툴: 약관 제9조와 처리방침의 모임 항목을 빼고, `/moim/` 을 새 주소로 보낸다
-6. 운동 모임은 보험을 정한 뒤 `server/wrangler.toml` 의 SPORT 를 on 으로
+## 올리는 법
+- `main` 가지가 원본, `gh-pages` 가지가 사이트에 나가는 파일(`dist/`)이다
+- 화면을 고치면 `python3 web/build.py` → 시험 → `dist/` 를 `gh-pages` 에 올린다
+- 서버(moim-api)는 어라운드툴 저장소의 비밀값(SUPABASE_URL, SUPABASE_SECRET_KEY, MOIM_SALT)으로 배포한다. MOIM_SALT 는 바꾸지 않는다
+- 운동 모임은 보험을 정한 뒤 `server/wrangler.toml` 의 SPORT 를 on 으로
