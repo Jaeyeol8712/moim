@@ -39,7 +39,7 @@ T('안 온 사람 표시', (r = await rq('boss', 'POST', `/meets/${id}/run`, { d
 await rq('boss', 'POST', `/meets/${id}/run`, { do: 'absent', who: await mid(inn[2]) }); T('같은 일로 두 번 경고 안 됨', (r = await rq(inn[2], 'GET', '/me')).warns === 1, r);
 T('안 온 사람 한마디 막음', (r = await rq(inn[2], 'POST', `/meets/${id}/review`, { mark: '좋았어요' })).error === 'forbidden', r);
 T('한마디', (r = await rq(inn[0], 'POST', `/meets/${id}/review`, { mark: '좋았어요', t: '또 올게요' })).ok, r); T('한마디 모두에게', (r = await rq('', 'GET', '/meets/' + id)).reviews[0].t === '또 올게요', r);
-r = await rq('', 'GET', '/past'); T('지난 모임 이력: 안 온 사람은 빼고 센다', r.total === 1 && r.past[0].id === id && r.past[0].n === r.people && r.past[0].rvs[0].t === '또 올게요', r); T('지난 모임: 만나는 곳과 온 사람은 안 보임', !/addr|member|absent|hours/.test(JSON.stringify(r)), r);
+T('한마디 이름 가림', /^.\*\*\*$/.test(r.reviews[0].name), r.reviews); r = await rq(inn[0], 'GET', '/meets/' + id); T('끝난 모임은 온 사람에게도 이름을 안 보임', r.meet.me && !r.meet.people, r); r = await rq('', 'GET', '/past'); T('지난 모임 이력: 안 온 사람은 빼고 센다', r.total === 1 && r.past[0].id === id && r.past[0].n === r.people && r.past[0].rvs[0].t === '또 올게요' && /^.\*\*\*$/.test(r.past[0].rvs[0].name), r); T('지난 모임: 만나는 곳과 온 사람은 안 보임', !/addr|member|absent|hours/.test(JSON.stringify(r)), r);
 await rq('boss', 'POST', '/admin', { act: 'warn', who: await mid(inn[2]), why: '시험' }); T('경고 둘이면 30일 정지', (r = await rq(inn[2], 'GET', '/me')).blocked && r.blocked.until, r);
 const id2 = (await rq('boss', 'POST', '/meets', G)).id; T('정지 중 참석 막음', (r = await rq(inn[2], 'POST', `/meets/${id2}/join`, P)).error === 'blocked', r);
 T('두 번 안 왔으면 모임장 신청 못 함', (r = await rq(inn[0], 'POST', '/apply', { ig: 'my.trip', rules: true })).error === 'came', r);

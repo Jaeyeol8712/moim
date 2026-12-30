@@ -17,13 +17,17 @@ const json = (req, b, status = 200) => new Response(JSON.stringify(b), { status,
 const base = env => env.SUPABASE_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 const hd = env => ({ apikey: env.SUPABASE_SECRET_KEY, Authorization: 'Bearer ' + env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' });
 async function call(env, fn, p) { const r = await fetch(base(env) + '/rest/v1/rpc/' + fn, { method: 'POST', headers: hd(env), body: JSON.stringify({ p }) }); if (!r.ok) throw new Error(fn + ' ' + r.status); return r.json(); }
-// 지난 모임: 두 사람 넘게 만난 것만. 오는 사람 이름은 주지 않고 수만 준다. 한마디는 남긴 이름과 함께(처리방침에 적힌 대로)
+// 한마디를 남긴 사람은 첫 글자만 보인다: 바다여행 → 바***
+const veil = n => { const a = [...String(n || '')]; return a.length ? a[0] + '***' : '회원'; };
+// 끝난 모임에서는 온 사람 이름을 주지 않는다. 모임장과 운영자만(안 온 사람을 적어야 해서) 본다
+const quiet = (m, boss) => { if (m && m.people && !m.mine && !boss && Date.parse(m.ends) < Date.now()) { const { people, ...r } = m; return r; } return m; };
+// 지난 모임: 두 사람 넘게 만난 것만. 오는 사람 이름은 주지 않고 수만 준다. 한마디를 남긴 사람은 첫 글자만
 const PAST = 'select=id,kind,title,area,starts,hours,moim_joins(member,absent),moim_reviews(mark,t,at,moim_members(name))&st=neq.off&order=starts.desc&limit=300';
 async function past(env) {
   const now = Date.now(), r = await fetch(base(env) + '/rest/v1/moim_meets?' + PAST + '&starts=lt.' + new Date(now).toISOString(), { headers: hd(env) }); if (!r.ok) throw new Error('past ' + r.status);
   const all = (await r.json()).map(m => ({ ...m, ends: Date.parse(m.starts) + m.hours * 36e5, came: m.moim_joins.filter(j => !j.absent).map(j => j.member) })).filter(m => m.ends < now && m.came.length > 1);
   return { total: all.length, people: new Set(all.flatMap(m => m.came)).size, past: all.slice(0, 30).map(m => ({ id: m.id, kind: m.kind, title: m.title, area: m.area, starts: m.starts, ends: new Date(m.ends).toISOString(), n: m.came.length,
-    said: m.moim_reviews.length, rvs: m.moim_reviews.sort((a, b) => (!!b.t - !!a.t) || (a.at < b.at ? 1 : -1)).slice(0, 2).map(v => ({ name: (v.moim_members || {}).name || '회원', t: v.t || v.mark })) })) };
+    said: m.moim_reviews.length, rvs: m.moim_reviews.sort((a, b) => (!!b.t - !!a.t) || (a.at < b.at ? 1 : -1)).slice(0, 2).map(v => ({ name: veil((v.moim_members || {}).name), t: v.t || v.mark })) })) };
 }
 async function sha(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
@@ -81,8 +85,8 @@ async function handle(req, env) {
 
   if (M === 'GET') {
     if (p === '/meets') return json(req, await call(env, 'moim_list', { me: mb ? mb.id : null }));
-    if (one && !act) return give(await call(env, 'moim_open', { id, me: mb ? mb.id : null, boss }));
-    if (p === '/me') { if (!u) return no('login', 401); const { member: x, ...rest } = my; return json(req, { ...rest, ver: VER, member: x && { id: x.id, name: x.name, ig: x.ig, host, boss, again: x.ver !== VER } }); }
+    if (one && !act) { const r = await call(env, 'moim_open', { id, me: mb ? mb.id : null, boss }); if (r.meet) { r.meet = quiet(r.meet, boss); r.reviews = r.reviews.map(v => ({ ...v, name: veil(v.name) })); } return give(r); }
+    if (p === '/me') { if (!u) return no('login', 401); const { member: x, ...rest } = my; if (rest.meets) rest.meets = rest.meets.map(m => quiet(m, boss)); return json(req, { ...rest, ver: VER, member: x && { id: x.id, name: x.name, ig: x.ig, host, boss, again: x.ver !== VER } }); }
     if (one && act === 'talk') { if (!mb) return no('login', 401); return give(await call(env, 'moim_talk', { id, me: mb.id, boss })); }
     if (p === '/admin') return boss ? json(req, await call(env, 'moim_admin', {})) : no('forbidden', 403);
     return no('not_found', 404);
