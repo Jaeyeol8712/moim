@@ -17,6 +17,14 @@ const json = (req, b, status = 200) => new Response(JSON.stringify(b), { status,
 const base = env => env.SUPABASE_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 const hd = env => ({ apikey: env.SUPABASE_SECRET_KEY, Authorization: 'Bearer ' + env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' });
 async function call(env, fn, p) { const r = await fetch(base(env) + '/rest/v1/rpc/' + fn, { method: 'POST', headers: hd(env), body: JSON.stringify({ p }) }); if (!r.ok) throw new Error(fn + ' ' + r.status); return r.json(); }
+// 지난 모임: 두 사람 넘게 만난 것만. 오는 사람 이름은 주지 않고 수만 준다. 한마디는 남긴 이름과 함께(처리방침에 적힌 대로)
+const PAST = 'select=id,kind,title,area,starts,hours,moim_joins(member,absent),moim_reviews(mark,t,at,moim_members(name))&st=neq.off&order=starts.desc&limit=300';
+async function past(env) {
+  const now = Date.now(), r = await fetch(base(env) + '/rest/v1/moim_meets?' + PAST + '&starts=lt.' + new Date(now).toISOString(), { headers: hd(env) }); if (!r.ok) throw new Error('past ' + r.status);
+  const all = (await r.json()).map(m => ({ ...m, ends: Date.parse(m.starts) + m.hours * 36e5, came: m.moim_joins.filter(j => !j.absent).map(j => j.member) })).filter(m => m.ends < now && m.came.length > 1);
+  return { total: all.length, people: new Set(all.flatMap(m => m.came)).size, past: all.slice(0, 30).map(m => ({ id: m.id, kind: m.kind, title: m.title, area: m.area, starts: m.starts, ends: new Date(m.ends).toISOString(), n: m.came.length,
+    said: m.moim_reviews.length, rvs: m.moim_reviews.sort((a, b) => (!!b.t - !!a.t) || (a.at < b.at ? 1 : -1)).slice(0, 2).map(v => ({ name: (v.moim_members || {}).name || '회원', t: v.t || v.mark })) })) };
+}
 async function sha(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 async function who(req, env) {
@@ -66,6 +74,7 @@ async function handle(req, env) {
     const r = await fetch(base(env) + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: b.refresh_token }) });
     if (!r.ok) return no('expired', 401); const t = await r.json(); return json(req, { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at });
   }
+  if (p === '/past' && M === 'GET') return json(req, await past(env));
   const u = await who(req, env), my = u ? await call(env, 'moim_me', { keys: u.keys }) : null, mb = my && my.member, boss = !!(u && u.boss && mb), host = boss || !!(mb && mb.role === 'host');
   const give = r => (r && r.error ? no(r.error, { not_found: 404, forbidden: 403, full: 409, closed: 409, past: 409, out: 403, slow: 429, blocked: 403 }[r.error] || 400) : json(req, r));
   const one = /^\/meets\/([A-Za-z0-9]{8})(?:\/(join|leave|run|talk|review))?$/.exec(p), id = one && one[1], act = one && one[2];
