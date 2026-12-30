@@ -15,9 +15,9 @@ T('동의 빠지면 막음', (r = await rq('a', 'POST', '/signup', { name: '산�
 T('운영자 사칭', (r = await rq('a', 'POST', '/signup', { ...J, name: '운영자' })).error === 'reserved', r);
 for (const [n, x] of Object.entries({ boss: '짹', a: '산책', b: '바다', c: '초록', d: '노을', e: '구름', f: '바람' })) T('가입 ' + n, (r = await rq(n, 'POST', '/signup', { ...J, name: x })).ok, r);
 T('두 번 가입', (r = await rq('a', 'POST', '/signup', { ...J, name: '또' })).error === 'already', r);
-const day = n => new Date(Date.now() + 324e5 + n * 864e5).toISOString().slice(0, 10), G = { kind: '여행', title: '경주 다녀온 이야기', area: '성수동', addr: '어느 카페', date: day(3), time: '14:00', seats: 4, fee: '찻값만', steps: ['하나'] };
+const day = n => new Date(Date.now() + 324e5 + n * 864e5).toISOString().slice(0, 10), G = { kind: '여행', title: '경주 다녀온 이야기', area: '서울 성동구 성수동', addr: '어느 카페', date: day(3), time: '14:00', seats: 4, fee: '찻값만', steps: ['하나'] };
 T('일반 회원은 못 엶', (r = await rq('a', 'POST', '/meets', G)).error === 'forbidden', r);
-for (const [k, v, e] of [['title', '와인 마시는 밤', 'alcohol'], ['addr', '성수 포차', 'alcohol'], ['time', '20:00', 'night'], ['kind', '운동', 'sport'], ['date', '2026-02-30', 'date'], ['seats', 2, 'seats'], ['date', day(-2), 'soon']]) T('막기 ' + v, (r = await rq('boss', 'POST', '/meets', { ...G, [k]: v })).error === e, r);
+for (const [k, v, e] of [['title', '와인 마시는 밤', 'alcohol'], ['addr', '성수 포차', 'alcohol'], ['time', '20:00', 'night'], ['kind', '운동', 'sport'], ['kind', '새벽 등산', 'sport'], ['kind', '와인', 'alcohol'], ['kind', '전 체', 'own'], ['kind', '<b>', 'own'], ['area', '송도', 'area'], ['area', '인천', 'area'], ['date', '2026-02-30', 'date'], ['seats', 2, 'seats'], ['date', day(-2), 'soon']]) T('막기 ' + v, (r = await rq('boss', 'POST', '/meets', { ...G, [k]: v })).error === e, r);
 T('미술관은 통과', !boozy('미술관 옆 예술 산책, 기술 이야기')); T('띄어 쓴 술도 막음', boozy('소 주 한잔'));
 const id = (r = await rq('boss', 'POST', '/meets', G)).id; T('모임 열기', !!id, r);
 T('손님에게 주소·인스타 안 보임', (r = await rq('', 'GET', '/meets/' + id)).meet && r.meet.addr === undefined && r.meet.people === undefined && !r.meet.host.ig, r);
@@ -47,6 +47,7 @@ await db.query(`insert into moim_meets (id,host,kind,title,starts,area,seats) se
 T('모임장 신청', (r = await rq(inn[0], 'POST', '/apply', { ig: '@My.Trip', rules: true })).code, r); T('운영자만 확인', (r = await rq(inn[0], 'GET', '/admin')).error === 'forbidden', r);
 T('신청 보임', (r = await rq('boss', 'GET', '/admin')).applies[0].ig === 'my.trip', r); await rq('boss', 'POST', '/admin', { apply: await mid(inn[0]), ok: true }); T('모임장 됨', (r = await rq(inn[0], 'GET', '/me')).member.host, r);
 const id3 = (r = await rq(inn[0], 'POST', '/meets', { ...G, title: '커피 이야기', kind: '커피' })).id; T('모임장이 엶', !!id3, r);
+r = await rq('boss', 'POST', '/meets', { ...G, title: '휴대폰으로 찍는 동네', kind: ' 사진 ', area: '전남광주 광산구' }); const own = (await rq('', 'GET', '/meets')).meets.find(m => m.id === r.id); T('직접 적은 종류', own && own.kind === '사진' && own.area === '전남광주 광산구', own || r); await rq('boss', 'POST', '/meets/' + r.id + '/run', { off: true });
 T('신고', (r = await rq(out[0], 'POST', '/report', { id: id3, kind: '술을 권해요', t: '..' })).ok, r); T('신고 보임', (r = await rq('boss', 'GET', '/admin')).reports.length === 1, r);
 await rq('boss', 'POST', '/admin', { act: 'ban', who: await mid(inn[0]), why: '술' }); T('영구 정지: 연 모임 닫힘', !(r = await rq('', 'GET', '/meets')).meets.some(m => m.id === id3), r); T('영구 정지: 끝이 없음', (r = await rq(inn[0], 'GET', '/me')).blocked && r.blocked.until === null && !r.member.host, r);
 T('정지 중 탈퇴됨', (r = await rq(inn[0], 'POST', '/quit', { confirm: true })).ok, r); T('탈퇴 뒤 다시 가입 막음', (r = await rq(inn[0], 'POST', '/signup', { ...J, name: '새이름' })).error === 'blocked', r);

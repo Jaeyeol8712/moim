@@ -20,6 +20,7 @@ html=f'''<!DOCTYPE html>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="preconnect" href="https://moim-api.aroundtool.workers.dev" crossorigin><link rel="preconnect" href="https://wkhwhrozpijzpbrizuib.supabase.co" crossorigin>
 <style>{css}</style></head><body><div id="root"></div><noscript>모임을 보려면 자바스크립트를 켜 주세요.</noscript><template id="tpl">{R('template.html')}</template>
 <script>{R('runtime.js')}
+{R('regions.js')}
 {R('app.js')}</script></body></html>'''
 W=lambda f,t:open(os.path.join(D,f),'w',encoding='utf-8').write(t)
 W('index.html',html);W('404.html','<!DOCTYPE html><meta charset="utf-8"><title>모임</title><script>location.replace("/")</script><a href="/">모임으로 가기</a>');W('CNAME','moim.aroundtool.com\n');W('.nojekyll','');W('robots.txt','User-agent: *\nAllow: /\nSitemap: https://moim.aroundtool.com/sitemap.xml\n');W('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://moim.aroundtool.com/</loc></url></urlset>')

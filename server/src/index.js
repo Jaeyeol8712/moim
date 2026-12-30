@@ -2,6 +2,9 @@
 // 로그인만 같은 Supabase 를 쓰고, 회원·동의·모임·정지는 모두 moim_ 표에 따로 둔다. 판단은 SQL 함수(sql/moim.sql), 넣는 값 검사는 여기서 한다.
 const VER = '2026-12-30';                         // 약관·처리방침 날짜. 바꾸면 회원에게 다시 동의를 받는다
 const HOME = 'https://moim.aroundtool.com', LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const REGION = /^(서울|경기|인천|강원|대전|세종|충남|충북|부산|울산|경남|대구|경북|전남광주|전북|제주) [가-힣]{1,5}[시군구]( \S.*)?$/;   // 화면의 web/regions.js 와 같은 표기
+// 직접 적은 종류가 몸을 쓰는 것이면 운동으로 본다(보험을 정하기 전에는 열 수 없다)
+const sporty = t => /운동|등산|산행|러닝|런닝|달리기|조깅|걷기|산책|트레킹|하이킹|자전거|라이딩|축구|풋살|농구|야구|배구|족구|배드민턴|테니스|탁구|골프|볼링|당구|수영|서핑|다이빙|클라이밍|헬스|크로스핏|요가|필라테스|스키|스노보드|스노우보드|스케이트|댄스|복싱|권투|주짓수|태권도|유도|검도|격투|마라톤|스포츠/.test(t.replace(/\s/g, ''));
 const KINDS = ['여행', '커피', '독서', '운동', '문화'], MARKS = ['좋았어요', '보통이에요', '아쉬워요'], REPS = ['다쳤어요', '술을 권해요', '불쾌한 말과 행동', '영업이나 종교', '다른 일'];
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ABC[x % ABC.length]).join('');
@@ -48,10 +51,10 @@ async function dropLogin(env, u) {
 }
 
 export function readMeet(b, env, now = Date.now()) {
-  const m = { kind: b.kind, title: line(b.title, 30), desc: para(b.desc, 200), area: line(b.area, 20), addr: line(b.addr, 80), fee: line(b.fee, 20), seats: Math.round(+b.seats) || 0, hours: Math.round(+b.hours) || 2, steps: (Array.isArray(b.steps) ? b.steps : []).map(x => line(x, 24)).filter(Boolean).slice(0, 3) };
-  if (!KINDS.includes(m.kind)) return 'kind';
+  const m = { kind: line(b.kind, 8), title: line(b.title, 30), desc: para(b.desc, 200), area: line(b.area, 30), addr: line(b.addr, 80), fee: line(b.fee, 20), seats: Math.round(+b.seats) || 0, hours: Math.round(+b.hours) || 2, steps: (Array.isArray(b.steps) ? b.steps : []).map(x => line(x, 24)).filter(Boolean).slice(0, 3) };
+  if (!KINDS.includes(m.kind)) { if (boozy(m.kind)) return 'alcohol'; if (m.kind.length < 2 || !/^[가-힣A-Za-z0-9][가-힣A-Za-z0-9 ]*$/.test(m.kind) || /^(전체|직접입력|모임|기타)$/.test(m.kind.replace(/\s/g, ''))) return 'own'; if (sporty(m.kind)) m.kind = '운동'; }
   if (m.kind === '운동' && env.SPORT !== 'on') return 'sport';
-  if (m.title.length < 2) return 'title'; if (m.area.length < 2) return 'area'; if (m.addr.length < 2) return 'addr';
+  if (m.title.length < 2) return 'title'; if (!REGION.test(m.area)) return 'area'; if (m.addr.length < 2) return 'addr';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || '')) return 'date';
   const t = Date.parse(b.date + 'T' + b.time + ':00+09:00'); if (isNaN(t) || new Date(t + 324e5).toISOString().slice(0, 10) !== b.date) return 'date';
   if (t < now + 36e5) return 'soon'; if (t > now + 120 * 864e5) return 'far';
