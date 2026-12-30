@@ -2,7 +2,7 @@ const C = { ink: '#111114', ac: '#CF3520', sep: 'rgba(60,60,67,.16)', cv: 'cubic
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + '/api' : 'https://moim-api.aroundtool.workers.dev';
 const KINDS = ['여행', '커피', '독서', '운동', '문화'], TONE = { 여행: '#F6DDA0', 커피: '#E8CDB5', 독서: '#BFDDF5', 운동: '#C6E6CF', 문화: '#E3D3F2' }, PAL = ['#F6DDA0', '#BFDDF5', '#C6E6CF', '#E3D3F2', '#F5CFC4'];
 const KEY = 'moim_auth', SEEN = 'moim_seen', NEXT = 'moim_next';
-const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); v === null ? (localStorage.removeItem(k), k === 'moim_auth' && ['moim_list', 'moim_me'].forEach(x => localStorage.removeItem(x))) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
 const ses = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} return null; };
 /* 시간은 언제나 한국 시간 */
 const kst = t => new Date((typeof t === 'number' ? t : Date.parse(t)) + 324e5), dayKey = t => kst(t).toISOString().slice(0, 10), pad = n => String(n).padStart(2, '0');
@@ -42,9 +42,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && S.stack.length) bac
 const confirmQ = (t, x, b) => { set({ ask: { t, x, b: b.map(([t2, fn, bad]) => ({ t: t2, bg: bad ? '#FFFFFF' : C.ink, ink: bad ? C.ac : '#FFFFFF', fn })) } }); open('ask'); };
 
 /* ── 불러오기 */
-const loadMe = async () => { if (!ls(KEY)) { set({ me: null }); return null; } const r = await api('/me'); if (r.error) { if (r.error === 'login') { ls(KEY, null); set({ me: null }); } return null; } set({ me: r }); return r; };
-async function loadMeets() { const r = await api('/meets'); if (!r.meets) { set({ fail: !S.meets }); return; } const f = r.meets.find(m => Date.parse(m.ends) > Date.now()); set({ meets: r.meets, fail: false, day: S.day || (f ? dayKey(f.starts) : dayKey(Date.now())) }); }
-const refresh = () => Promise.all([loadMeets(), loadMe()]);
+const loadMe = async () => { if (!ls(KEY)) { set({ me: null }); return null; } const r = await api('/me'); if (r.error) { if (r.error === 'login') { ls(KEY, null); set({ me: null }); } return null; } ls('moim_me', r); set({ me: r }); return r; };
+let lm = null, lmAt = 0; const loadMeets = () => lm = lm || getMeets().finally(() => { lm = null; lmAt = Date.now(); });
+async function getMeets() { const r = await api('/meets'); if (!r.meets) { set({ fail: !S.meets }); return; } const f = r.meets.find(m => Date.parse(m.ends) > Date.now()); ls('moim_list', r.meets); set({ meets: r.meets, fail: false, day: S.day || (f ? dayKey(f.starts) : dayKey(Date.now())) }); }
+const refresh = () => Promise.all([getMeets(), loadMe()]);
 async function openMeet(m) { set({ cur: m, rvs: null }); if (!has('detail')) open('detail', '/?m=' + m.id); const r = await api('/meets/' + m.id); if (r.meet && S.cur && S.cur.id === m.id) set({ cur: r.meet, rvs: r.reviews }); else if (r.error && !m.title) { say(why(r)); shut('detail'); } }
 const sync = async () => { await refresh(); if (S.cur) { const r = await api('/meets/' + S.cur.id); if (r.meet) set({ cur: r.meet, rvs: r.reviews }); } if (S.man) { const r = await api('/meets/' + S.man.id); if (r.meet) set({ man: r.meet }); } };
 
@@ -125,10 +126,13 @@ function view() {
 /* ── 시작 */
 (async () => {
   const h = new URLSearchParams(location.hash.slice(1)), id = new URLSearchParams(location.search).get('m'), t = h.get('access_token');
-  if (t) ls(KEY, { access_token: t, refresh_token: h.get('refresh_token'), expires_at: +h.get('expires_at') || Date.now() / 1e3 + 3000 });
-  history.replaceState({ n: 0 }, '', '/'); paint(view()); loadMeets();
+  if (t) ls(KEY, null); if (t) ls(KEY, { access_token: t, refresh_token: h.get('refresh_token'), expires_at: +h.get('expires_at') || Date.now() / 1e3 + 3000 });
+  history.replaceState({ n: 0 }, '', '/');
+  /* 지난번에 본 목록을 먼저 보여 주고, 새 목록이 오면 바꾼다 */
+  const old = (ls('moim_list') || []).filter(m => m && Date.parse(m.ends) > Date.now()); if (old.length) { S.meets = old; S.day = dayKey(old[0].starts); } if (ls(KEY) && ls('moim_me')) S.me = ls('moim_me');
+  paint(view()); loadMeets();
   if (t) await signed(); else { await loadMe(); if (h.get('error')) say('가입을 마치지 못했어요'); if (id && /^[A-Za-z0-9]{8}$/.test(id)) openMeet({ id }); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lmAt > 2e4 && !lm) refresh(); });
   const app = document.getElementById('app'); app.addEventListener('scroll', () => { app.scrollTop = 0; });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();

@@ -1,7 +1,7 @@
 # 화면 만들기: python3 web/build.py → dist/ (이 폴더를 moim 저장소에 그대로 올린다)
 import os,json,shutil,re
 H=os.path.dirname(os.path.abspath(__file__));D=os.path.join(H,'..','dist');os.makedirs(D,exist_ok=True);R=lambda f:open(os.path.join(H,f),encoding='utf-8').read()
-css='''@font-face{font-family:"Pretendard Variable";src:url(/pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
+css='''@font-face{font-family:"Pretendard Variable";src:url(/pretendard.woff2) format("woff2");font-weight:400 800;font-display:swap}
 *{-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#DCDCE2;overscroll-behavior:none}
 #root{height:100%;display:grid;justify-content:center;grid-template-columns:minmax(0,480px)}
 #app{position:relative;height:100dvh;overflow:hidden;overflow:clip;background:#000;color:#111114;font-family:-apple-system,"Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Noto Sans KR",sans-serif;font-size:15px;line-height:22px;letter-spacing:-.015em;word-break:keep-all;-webkit-font-smoothing:antialiased}
@@ -46,5 +46,5 @@ def md(t):
         i+=1
     return '\n'.join(o)
 for f,t in(('terms','모임 이용약관'),('privacy','모임 개인정보처리방침')):
-    W(f+'.html',f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{t}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="/icon-192.png"><style>@font-face{{font-family:P;src:url(/pretendard.woff2);font-weight:45 920;font-display:swap}}body{{margin:0 auto;max-width:680px;padding:28px 20px 80px;font:16px/1.65 -apple-system,"Apple SD Gothic Neo",P,sans-serif;color:#111114;word-break:keep-all}}h1{{font-size:26px;letter-spacing:-.03em}}h2{{margin:34px 0 8px;font-size:18px}}p,li{{color:#33333A}}.t{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{padding:10px 8px;border-bottom:1px solid #DDDDE2;text-align:left;vertical-align:top}}a{{color:#CF3520}}</style></head><body>{md(R("legal/"+f+".md"))}<p><a href="/">모임으로 돌아가기</a></p></body></html>')
+    W(f+'.html',f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>{t}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="/icon-192.png"><style>@font-face{{font-family:P;src:url(/pretendard.woff2);font-weight:400 800;font-display:swap}}body{{margin:0 auto;max-width:680px;padding:28px 20px 80px;font:16px/1.65 -apple-system,"Apple SD Gothic Neo",P,sans-serif;color:#111114;word-break:keep-all}}h1{{font-size:26px;letter-spacing:-.03em}}h2{{margin:34px 0 8px;font-size:18px}}p,li{{color:#33333A}}.t{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;font-size:15px}}th,td{{padding:10px 8px;border-bottom:1px solid #DDDDE2;text-align:left;vertical-align:top}}a{{color:#CF3520}}</style></head><body>{md(R("legal/"+f+".md"))}<p><a href="/">모임으로 돌아가기</a></p></body></html>')
 print('dist',len(html))
