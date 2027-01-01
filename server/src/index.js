@@ -32,6 +32,19 @@ async function past(env) {
   return { total: met.length, people: new Set(met.flatMap(m => m.came)).size, past: all.slice(0, 30).map(m => ({ id: m.id, kind: m.kind, title: m.title, area: m.area, starts: m.starts, ends: new Date(m.ends).toISOString(), n: m.came.length,
     said: m.moim_reviews.length, rvs: m.moim_reviews.sort((a, b) => (!!b.t - !!a.t) || (a.at < b.at ? 1 : -1)).slice(0, 2).map(v => ({ name: veil((v.moim_members || {}).name), t: v.t || v.mark })) })) };
 }
+// 회원 보기(운영자만): 이름·가입일·모임장·다녀온 횟수·경고·정지만 준다. 알아보는 값(key)은 밖으로 내보내지 않는다. 표만 읽어서 SQL 을 새로 돌리지 않아도 된다
+const PAGE = 20;
+async function members(env, q, from, me) {
+  const get = async (t, s, h) => { const r = await fetch(base(env) + '/rest/v1/' + t + '?' + s, { headers: { ...hd(env), ...h } }); if (!r.ok) throw new Error(t + ' ' + r.status); return r; };
+  const many = async s => +((await get('moim_members', 'select=id&limit=1' + s, { Prefer: 'count=exact' })).headers.get('Content-Range') || '').split('/')[1] || 0;
+  const now = Date.now(), k = new Date(now + 324e5), mon = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - (k.getUTCDay() + 6) % 7) - 324e5).toISOString();   // 이번 주: 한국 시간 월요일 0시부터
+  const [total, week, r] = await Promise.all([many(''), many('&joined_at=gte.' + mon), get('moim_members', 'select=id,key,name,role,joined_at&order=joined_at.desc,id.asc&limit=' + (PAGE + 1) + '&offset=' + from + (q ? '&name=ilike.' + encodeURIComponent('*' + q + '*') : ''))]);
+  const all = await r.json(), list = all.slice(0, PAGE); if (!list.length) return { total, week, more: false, list: [] };
+  const ids = '(' + list.map(x => x.id).join(',') + ')', keys = '(' + list.map(x => x.key).join(',') + ')';
+  const [js, acts, bl] = await Promise.all([get('moim_joins', 'select=member,moim_meets(starts,hours,st)&absent=is.false&member=in.' + ids), get('moim_acts', 'select=key&kind=eq.warn&at=gte.' + new Date(now - 183 * 864e5).toISOString() + '&key=in.' + keys), get('moim_blocks', 'select=key,until&key=in.' + keys)].map(x => x.then(y => y.json())));
+  return { total, week, more: all.length > PAGE, list: list.map(x => { const b = bl.find(y => y.key === x.key && (!y.until || Date.parse(y.until) > now)); return { id: x.id, name: x.name, host: x.role === 'host', me: x.id === me, at: x.joined_at, warns: acts.filter(y => y.key === x.key).length, stop: !!b, until: b ? b.until : null,
+    came: js.filter(y => y.member === x.id && y.moim_meets && y.moim_meets.st !== 'off' && Date.parse(y.moim_meets.starts) + y.moim_meets.hours * 36e5 < now).length }; }) };
+}
 async function sha(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 async function who(req, env) {
@@ -117,6 +130,10 @@ async function handle(req, env) {
     if (act === 'run') return give(await call(env, 'moim_run', { id, me: mb.id, boss, do: String(b.do || ''), who: String(b.who || '') }));
     if (act === 'review') { if (!MARKS.includes(b.mark)) return no('mark'); return give(await call(env, 'moim_review', { id, me: mb.id, mark: b.mark, t: line(b.t, 100) })); }
     if (act === 'talk') { const x = { id, me: mb.id, boss }; if (Number.isSafeInteger(b.erase)) x.erase = b.erase; else if (Number.isSafeInteger(b.flag)) x.flag = b.flag; else { x.t = para(b.t, 500); if (!x.t) return no('empty'); } return give(await call(env, 'moim_talk', x)); }
+  }
+  if (p === '/members') {   // 찾는 이름이 주소에 남지 않게 POST 로 받는다
+    if (!boss) return no('forbidden', 403); const q = line(b.q, 12), from = Number.isSafeInteger(b.from) && b.from > 0 ? Math.min(b.from, 1e5) : 0; if (q && !/^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9_ ]+$/.test(q)) return no('name');
+    return json(req, await members(env, q, from, mb.id));
   }
   if (p === '/admin') {
     if (!boss) return no('forbidden', 403); const x = {};

@@ -7,6 +7,8 @@
 - `server/sql/moim.sql` 모임 표와 함수. Supabase SQL Editor 에서 한 번 실행
 - `test/server.mjs` 서버 시험, `test/ui.py` 처음부터 끝까지 눌러 보는 시험(가짜 자료)
 
+- 회원 보기(`POST /members`)는 운영자만. 표를 바로 읽어서 SQL 을 새로 돌리지 않는다. 시험은 `test/rest.mjs` 가 흉내 낸다
+
 ## 서버 두 곳
 - 화면이 부르는 서버는 Supabase Edge Function(`server/edge/`)이다. Cloudflare 는 한국 요청이 미국을 거쳐 느렸다(2026-12-30)
 - Supabase 쪽은 쉬다 깰 때 1초쯤 걸려서, 읽기는 화면이 두 곳에 함께 물어 먼저 온 답을 쓴다. 쓰기와 대화는 Supabase 만 쓴다. 새벽 청소는 Cloudflare 가 한다. 코드는 `server/src/index.js` 하나로 같다. 고치면 두 곳 모두 배포한다
